@@ -27,7 +27,7 @@ Pro převod BIN/CUE doinstaluj `bchunk`, pro MDF `mdf2iso`, pro NRG `nrg2iso`.
 ## Sestavení balíčků
 ```bash
 ./build.sh          # vše, co jde, do složky dist/
-./build.sh deb      # jen DEB  (Fedora: sudo dnf install dpkg)
+./build.sh deb      # jen DEB (dpkg není potřeba)
 ./build.sh rpm      # jen RPM  (Fedora: sudo dnf install rpm-build)
 ```
 

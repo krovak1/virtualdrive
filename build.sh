@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sestaví balíčky VirtualDrive do složky dist/
 #   ./build.sh          vše, co jde (tar.gz, deb, rpm, PKGBUILD)
-#   ./build.sh deb      jen DEB      (potřebuje dpkg-deb; na Fedoře: sudo dnf install dpkg)
+#   ./build.sh deb      jen DEB      (dpkg-deb není nutný, umí to i Python)
 #   ./build.sh rpm      jen RPM      (potřebuje rpmbuild;  na Fedoře: sudo dnf install rpm-build)
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
@@ -23,9 +23,6 @@ echo "OK  tar.gz"
 
 # --- DEB ---------------------------------------------------------------------
 build_deb() {
-  if ! command -v dpkg-deb >/dev/null; then
-    echo "!!  DEB přeskočen: chybí dpkg-deb (Fedora: sudo dnf install dpkg)"; return 0
-  fi
   local R="$BUILD/deb"
   mkdir -p "$R/DEBIAN" "$R/usr/share/doc/virtualdrive"
   make -s install DESTDIR="$R" PREFIX=/usr
@@ -35,7 +32,13 @@ build_deb() {
   install -m755 packaging/debian/postinst packaging/debian/postrm "$R/DEBIAN/"
   (cd "$R" && find usr -type f -exec md5sum {} + > DEBIAN/md5sums)
   find "$R" -type d -exec chmod 755 {} +
-  dpkg-deb --root-owner-group --build "$R" "$DIST/virtualdrive_${VER}_all.deb" >/dev/null
+  local out="$DIST/virtualdrive_${VER}_all.deb"
+  if command -v dpkg-deb >/dev/null && [ -z "${FORCE_PY_DEB:-}" ]; then
+    dpkg-deb --root-owner-group --build "$R" "$out" >/dev/null
+  else
+    # bez dpkg-deb (např. Fedora): vlastní sestavení v Pythonu
+    python3 packaging/debian/mkdeb.py "$R" "$out"
+  fi
   echo "OK  deb"; built=1
 }
 

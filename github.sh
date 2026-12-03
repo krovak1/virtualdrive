@@ -37,6 +37,13 @@ if ! gh repo view "$OWNER/$REPO" >/dev/null 2>&1; then
   gh repo create "$OWNER/$REPO" $VIS --description "$DESC" --source=. --remote=origin
 fi
 git remote get-url origin >/dev/null 2>&1 || git remote add origin "https://github.com/$OWNER/$REPO.git"
+# když na GitHubu už je historie, kterou lokálně nemáme (např. po novém rozbalení zipu
+# bez složky .git), naváž na ni a nepřepisuj ji
+if git fetch -q origin main 2>/dev/null && ! git merge-base --is-ancestor origin/main HEAD 2>/dev/null; then
+  git reset -q --soft origin/main
+  git add -A
+  git diff --cached --quiet || git commit -q -m "VirtualDrive $VER"
+fi
 git push -u origin main
 gh repo edit "$OWNER/$REPO" --add-topic linux --add-topic iso --add-topic pyqt6 \
    --add-topic disk-image --add-topic virtual-drive >/dev/null 2>&1 || true
@@ -45,8 +52,9 @@ gh repo edit "$OWNER/$REPO" --add-topic linux --add-topic iso --add-topic pyqt6 
 ./build.sh
 
 # tag + release
-git rev-parse "$TAG" >/dev/null 2>&1 || git tag -a "$TAG" -m "VirtualDrive $VER"
-git push origin "$TAG"
+# tag vždy ukazuje na aktuální commit (při opakovaném spuštění se přesune)
+git tag -f -a "$TAG" -m "VirtualDrive $VER" >/dev/null
+git push -f origin "$TAG"
 NOTES="VirtualDrive $VER
 
 - Fedora / openSUSE: \`sudo dnf install ./virtualdrive-$VER-1.noarch.rpm\`

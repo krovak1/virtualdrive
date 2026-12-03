@@ -37,6 +37,15 @@ if errorlevel 1 (
   if errorlevel 1 exit /b 1
 )
 git remote get-url origin >nul 2>&1 || git remote add origin https://github.com/%OWNER%/%REPO%.git
+git fetch -q origin main >nul 2>&1
+if not errorlevel 1 (
+  git merge-base --is-ancestor origin/main HEAD >nul 2>&1
+  if errorlevel 1 (
+    git reset -q --soft origin/main
+    git add -A
+    git diff --cached --quiet || git commit -q -m "VirtualDrive %VER%"
+  )
+)
 git push -u origin main
 if errorlevel 1 exit /b 1
 gh repo edit %OWNER%/%REPO% --add-topic linux --add-topic iso --add-topic pyqt6 --add-topic disk-image --add-topic virtual-drive >nul 2>&1
@@ -52,8 +61,8 @@ if not exist dist\*.rpm (
   if errorlevel 1 exit /b 1
 )
 
-git rev-parse %TAG% >nul 2>&1 || git tag -a %TAG% -m "VirtualDrive %VER%"
-git push origin %TAG%
+git tag -f -a %TAG% -m "VirtualDrive %VER%" >nul
+git push -f origin %TAG%
 
 set FILES=
 for %%f in (dist\*) do set FILES=!FILES! "%%f"

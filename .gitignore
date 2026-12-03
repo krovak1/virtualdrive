@@ -1,0 +1,7 @@
+dist/
+build/
+__pycache__/
+*.pyc
+*.rpm
+*.deb
+*.pkg.tar.*
